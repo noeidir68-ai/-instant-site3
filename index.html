@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INSTANT — l'agent qui répond avant que vous ayez fini de douter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #10121a;
+    --bg-2: #14161f;
+    --panel: #1a1d29;
+    --panel-line: #2a2e3d;
+    --text: #eceef4;
+    --muted: #8a8fa3;
+    --muted-2: #5b5f70;
+    --amber: #e8a33d;
+    --teal: #3ecf9a;
+    --red: #e8615c;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+  *{ box-sizing: border-box; }
+  html{ scroll-behavior: smooth; }
+  body{
+    margin:0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  }
+
+  /* ---------- background texture ---------- */
+  .grid-bg{
+    position: fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 42px 42px;
+    -webkit-mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 40%, transparent 100%);
+            mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 40%, transparent 100%);
+  }
+
+  .wrap{ position: relative; z-index:1; max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- top bar ---------- */
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 26px 0 18px;
+    border-bottom: 1px solid var(--panel-line);
+  }
+  .logo{
+    font-family: var(--mono); font-weight:800; letter-spacing: 0.02em;
+    font-size: 15px; display:flex; align-items:center; gap:9px;
+  }
+  .logo .dot{
+    width:8px; height:8px; border-radius:50%; background: var(--teal);
+    box-shadow: 0 0 0 3px rgba(62,207,154,0.15);
+    animation: blink 1.8s ease-in-out infinite;
+  }
+  @keyframes blink{ 0%,100%{opacity:1;} 50%{opacity:0.35;} }
+  .status-pill{
+    font-family: var(--mono); font-size: 11.5px; color: var(--muted);
+    border: 1px solid var(--panel-line); padding: 6px 12px; border-radius: 100px;
+    display:flex; align-items:center; gap:7px;
+  }
+  .status-pill .dot{ width:6px; height:6px; border-radius:50%; background: var(--teal); }
+
+  /* ---------- hero ---------- */
+  .hero{ padding: 72px 0 40px; text-align:center; }
+  .eyebrow{
+    font-family: var(--mono); font-size: 12px; color: var(--amber);
+    letter-spacing: 0.14em; text-transform: uppercase;
+    display:flex; align-items:center; justify-content:center; gap: 10px;
+    margin-bottom: 22px;
+  }
+  .eyebrow::before, .eyebrow::after{
+    content:''; width: 26px; height:1px; background: var(--panel-line);
+  }
+  h1{
+    font-family: var(--mono); font-weight: 800; letter-spacing: -0.01em;
+    font-size: clamp(34px, 5.4vw, 62px); line-height: 1.06; margin: 0 0 22px;
+  }
+  h1 .accent{ color: var(--amber); }
+  .sub{
+    font-size: 17px; color: var(--muted); max-width: 560px; margin: 0 auto 34px;
+    line-height: 1.6;
+  }
+  .hero-cta{
+    display:flex; gap:12px; justify-content:center; flex-wrap:wrap;
+  }
+  .btn{
+    font-family: var(--sans); font-weight:600; font-size: 14.5px;
+    padding: 13px 24px; border-radius: 10px; border: 1px solid transparent;
+    cursor:pointer; transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+  .btn:hover{ transform: translateY(-1px); }
+  .btn-primary{ background: var(--amber); color: #171208; }
+  .btn-primary:hover{ opacity:0.92; }
+  .btn-ghost{ background: transparent; color: var(--text); border-color: var(--panel-line); }
+  .btn-ghost:hover{ border-color: var(--muted-2); }
+
+  /* ---------- latency strip (signature element) ---------- */
+  .latency-strip{
+    display:flex; justify-content:center; gap: 34px; flex-wrap:wrap;
+    margin-top: 46px; padding-top: 30px; border-top: 1px solid var(--panel-line);
+  }
+  .lat-item{ text-align:center; }
+  .lat-num{
+    font-family: var(--mono); font-weight:800; font-size: 26px; color: var(--text);
+  }
+  .lat-num span{ color: var(--teal); font-size: 15px; font-weight:700; }
+  .lat-label{ font-family: var(--mono); font-size: 11px; color: var(--muted-2); margin-top: 4px; letter-spacing: 0.05em; text-transform:uppercase;}
+
+  /* ---------- chat console ---------- */
+  .console-section{ padding: 56px 0 90px; }
+  .console{
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 30px 80px -30px rgba(0,0,0,0.6);
+  }
+  .console-bar{
+    display:flex; align-items:center; justify-content: space-between;
+    padding: 14px 18px; border-bottom: 1px solid var(--panel-line);
+    background: var(--bg-2);
+  }
+  .console-bar .traffic{ display:flex; gap:7px; }
+  .traffic span{ width:10px; height:10px; border-radius:50%; display:inline-block; }
+  .traffic .r{ background:#e8615c44; }
+  .traffic .y{ background:#e8a33d44; }
+  .traffic .g{ background:#3ecf9a44; }
+  .console-bar .title{ font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .console-bar .clock{ font-family: var(--mono); font-size: 12px; color: var(--muted-2); }
+
+  .messages{
+    padding: 26px 22px;
+    min-height: 320px;
+    max-height: 480px;
+    overflow-y: auto;
+    display:flex; flex-direction:column; gap:18px;
+  }
+  .messages::-webkit-scrollbar{ width:8px; }
+  .messages::-webkit-scrollbar-thumb{ background: var(--panel-line); border-radius: 10px; }
+
+  .msg{ display:flex; gap:12px; max-width: 84%; }
+  .msg.user{ align-self:flex-end; flex-direction: row-reverse; }
+  .avatar{
+    width:30px; height:30px; border-radius:8px; flex:none;
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--mono); font-size: 11px; font-weight:800;
+  }
+  .msg.agent .avatar{ background: rgba(232,163,61,0.14); color: var(--amber); border: 1px solid rgba(232,163,61,0.3); }
+  .msg.user .avatar{ background: rgba(255,255,255,0.06); color: var(--muted); border: 1px solid var(--panel-line); }
+
+  .bubble{
+    padding: 12px 15px; border-radius: 12px; font-size: 14.5px; line-height: 1.55;
+  }
+  .msg.agent .bubble{ background: var(--bg-2); border: 1px solid var(--panel-line); border-top-left-radius: 4px; }
+  .msg.user .bubble{ background: rgba(232,163,61,0.12); border: 1px solid rgba(232,163,61,0.25); border-top-right-radius: 4px; color: #f4e3c6; }
+
+  .meta{
+    font-family: var(--mono); font-size: 10.5px; color: var(--muted-2);
+    margin-top: 5px; display:flex; gap:8px; align-items:center;
+  }
+  .meta .pulse{
+    width:5px; height:5px; border-radius:50%; background: var(--teal);
+  }
+
+  .typing{ display:flex; gap:4px; padding: 4px 2px; }
+  .typing span{
+    width:5px; height:5px; border-radius:50%; background: var(--muted);
+    animation: tdot 1.1s infinite ease-in-out;
+  }
+  .typing span:nth-child(2){ animation-delay: 0.15s; }
+  .typing span:nth-child(3){ animation-delay: 0.3s; }
+  @keyframes tdot{ 0%,60%,100%{ transform: translateY(0); opacity:0.4; } 30%{ transform: translateY(-4px); opacity:1; } }
+
+  .composer{
+    display:flex; gap:10px; padding: 16px 18px;
+    border-top: 1px solid var(--panel-line);
+    background: var(--bg-2);
+  }
+  .composer input{
+    flex:1; background: var(--panel); border: 1px solid var(--panel-line);
+    border-radius: 10px; padding: 13px 14px; color: var(--text);
+    font-family: var(--sans); font-size: 14.5px; outline:none;
+    transition: border-color 0.15s ease;
+  }
+  .composer input:focus{ border-color: var(--amber); }
+  .composer input::placeholder{ color: var(--muted-2); }
+  .composer button{
+    font-family: var(--mono); font-weight:700; font-size: 13px;
+    background: var(--amber); color:#171208; border:none; border-radius:10px;
+    padding: 0 20px; cursor:pointer; transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+  .composer button:hover{ opacity:0.9; }
+  .composer button:disabled{ opacity:0.4; cursor:not-allowed; }
+
+  .suggestions{ display:flex; gap:8px; flex-wrap:wrap; padding: 0 18px 16px; }
+  .chip{
+    font-family: var(--mono); font-size: 11.5px; color: var(--muted);
+    border: 1px solid var(--panel-line); background: transparent;
+    padding: 7px 12px; border-radius: 100px; cursor:pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .chip:hover{ border-color: var(--amber); color: var(--amber); }
+
+  /* ---------- how it works ---------- */
+  .how{ padding: 10px 0 90px; }
+  .how h2{
+    font-family: var(--mono); font-size: 13px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.12em; text-align:center; margin-bottom: 40px;
+  }
+  .steps{ display:grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  @media (max-width: 720px){ .steps{ grid-template-columns: 1fr; } .latency-strip{ gap: 22px; } }
+  .step{
+    background: var(--panel); border: 1px solid var(--panel-line); border-radius: 14px;
+    padding: 24px 22px;
+  }
+  .step .n{ font-family: var(--mono); color: var(--amber); font-size: 12px; margin-bottom: 12px; }
+  .step h3{ margin: 0 0 8px; font-size: 16.5px; font-weight:700; }
+  .step p{ margin:0; color: var(--muted); font-size: 13.5px; line-height:1.6; }
+
+  footer{
+    border-top: 1px solid var(--panel-line);
+    padding: 26px 0 40px; text-align:center;
+    font-family: var(--mono); font-size: 11.5px; color: var(--muted-2);
+  }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+
+<div class="wrap">
+  <header>
+    <div class="logo"><span class="dot"></span> INSTANT</div>
+    <div class="status-pill"><span class="dot"></span> agent en ligne</div>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow">réponses en temps réel</div>
+    <h1>Posez votre question.<br>Obtenez la réponse <span class="accent">avant d'avoir fini de la lire.</span></h1>
+    <p class="sub">Un agent IA qui répond instantanément à vos questions — sans file d'attente, sans formulaire, sans attente. Écrivez, et regardez la réponse arriver.</p>
+    <div class="hero-cta">
+      <button class="btn btn-primary" onclick="document.getElementById('q-input').focus()">Poser une question</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('console').scrollIntoView({behavior:'smooth'})">Voir l'agent en action</button>
+    </div>
+
+    <div class="latency-strip">
+      <div class="lat-item">
+        <div class="lat-num" id="lat-avg">—<span>ms</span></div>
+        <div class="lat-label">dernière réponse</div>
+      </div>
+      <div class="lat-item">
+        <div class="lat-num">24<span>/7</span></div>
+        <div class="lat-label">disponibilité</div>
+      </div>
+      <div class="lat-item">
+        <div class="lat-num" id="lat-count">0</div>
+        <div class="lat-label">questions posées ici</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="console-section" id="console">
+    <div class="console">
+      <div class="console-bar">
+        <div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+        <div class="title">agent — session en direct</div>
+        <div class="clock" id="clock">00:00:00</div>
+      </div>
+
+      <div class="messages" id="messages">
+        <div class="msg agent">
+          <div class="avatar">IA</div>
+          <div>
+            <div class="bubble">Bonjour. Posez-moi n'importe quelle question — je réponds en direct, ci-dessous.</div>
+            <div class="meta"><span class="pulse"></span> prêt</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="suggestions">
+        <button class="chip" onclick="ask('Explique-moi la relativité restreinte simplement')">Relativité restreinte, simplement</button>
+        <button class="chip" onclick="ask('Donne-moi une idée de recette rapide avec des œufs')">Recette rapide aux œufs</button>
+        <button class="chip" onclick="ask('Résume les avantages du télétravail en 3 points')">Télétravail en 3 points</button>
+      </div>
+
+      <form class="composer" id="composer">
+        <input type="text" id="q-input" placeholder="Écrivez votre question ici…" autocomplete="off" />
+        <button type="submit" id="send-btn">ENVOYER</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="how">
+    <h2>Comment ça marche</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="n">01 · saisie</div>
+        <h3>Vous écrivez</h3>
+        <p>Tapez votre question en langage naturel, aussi précise ou aussi vague qu'elle vienne. Pas de syntaxe à apprendre.</p>
+      </div>
+      <div class="step">
+        <div class="n">02 · traitement</div>
+        <h3>L'agent réfléchit</h3>
+        <p>La question est analysée et une réponse est générée à la volée, sans passer par une file d'attente humaine.</p>
+      </div>
+      <div class="step">
+        <div class="n">03 · réponse</div>
+        <h3>Vous recevez</h3>
+        <p>La réponse s'affiche directement dans la conversation, avec le temps de traitement affiché en toute transparence.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    INSTANT — un agent qui répond, pas qui fait attendre.
+  </footer>
+</div>
+
+<script>
+  // live clock
+  const clockEl = document.getElementById('clock');
+  function tickClock(){
+    const d = new Date();
+    const p = n => String(n).padStart(2,'0');
+    clockEl.textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  }
+  tickClock(); setInterval(tickClock, 1000);
+
+  const messagesEl = document.getElementById('messages');
+  const form = document.getElementById('composer');
+  const input = document.getElementById('q-input');
+  const sendBtn = document.getElementById('send-btn');
+  const latAvg = document.getElementById('lat-avg');
+  const latCount = document.getElementById('lat-count');
+  let questionCount = 0;
+  let history = [];
+
+  function scrollToBottom(){
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function addMessage(role, text, metaText){
+    const wrap = document.createElement('div');
+    wrap.className = 'msg ' + (role === 'user' ? 'user' : 'agent');
+    wrap.innerHTML = `
+      <div class="avatar">${role === 'user' ? 'moi' : 'IA'}</div>
+      <div>
+        <div class="bubble"></div>
+        <div class="meta"><span class="pulse"></span> ${metaText || ''}</div>
+      </div>
+    `;
+    wrap.querySelector('.bubble').textContent = text;
+    messagesEl.appendChild(wrap);
+    scrollToBottom();
+    return wrap;
+  }
+
+  function addTyping(){
+    const wrap = document.createElement('div');
+    wrap.className = 'msg agent';
+    wrap.id = 'typing-indicator';
+    wrap.innerHTML = `
+      <div class="avatar">IA</div>
+      <div>
+        <div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>
+      </div>
+    `;
+    messagesEl.appendChild(wrap);
+    scrollToBottom();
+    return wrap;
+  }
+
+  async function ask(text){
+    console.log('[INSTANT] ask() appelée avec :', text);
+    if(!text || !text.trim()) return;
+    addMessage('user', text);
+    history.push({ role: 'user', content: text });
+    input.value = '';
+    sendBtn.disabled = true;
+    const typingEl = addTyping();
+    const start = performance.now();
+
+    try{
+      // Le site appelle son propre serveur relais (api/chat.js), qui lui-même
+      // appelle l'API Anthropic avec la clé gardée secrète côté serveur.
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: history })
+      });
+
+      console.log('[INSTANT] statut HTTP :', response.status);
+
+      if(!response.ok){
+        const errBody = await response.text();
+        console.error('[INSTANT] réponse non-OK :', errBody);
+        throw new Error(`HTTP ${response.status} — ${errBody.slice(0,200)}`);
+      }
+
+      const data = await response.json();
+      console.log('[INSTANT] données reçues :', data);
+      const elapsed = Math.round(performance.now() - start);
+
+      let text_out = "Désolé, je n'ai pas pu générer de réponse.";
+      if(data && Array.isArray(data.content)){
+        text_out = data.content.map(b => b.text || "").filter(Boolean).join("\n").trim() || text_out;
+      }
+
+      typingEl.remove();
+      addMessage('agent', text_out, `répondu en ${elapsed} ms`);
+      history.push({ role: 'assistant', content: text_out });
+
+      latAvg.innerHTML = `${elapsed}<span>ms</span>`;
+      questionCount++;
+      latCount.textContent = questionCount;
+    }catch(err){
+      console.error('[INSTANT] erreur pendant ask():', err);
+      typingEl.remove();
+      addMessage('agent', `Erreur technique : ${err.message || err}`, 'erreur');
+    }finally{
+      sendBtn.disabled = false;
+      input.focus();
+    }
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    ask(input.value);
+  });
+
+  // Filet de sécurité : si jamais l'événement "submit" du <form> ne se déclenche pas
+  // (bloqueur de script, extension navigateur, etc.), un clic direct sur le bouton
+  // déclenche aussi l'envoi.
+  sendBtn.addEventListener('click', (e) => {
+    if(e.defaultPrevented) return;
+    e.preventDefault();
+    ask(input.value);
+  });
+
+  window.addEventListener('error', (e) => {
+    console.error('[INSTANT] erreur JS globale :', e.message, e.filename, e.lineno);
+  });
+</script>
+
+</body>
+</html>
